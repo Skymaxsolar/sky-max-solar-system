@@ -1,491 +1,4 @@
-
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SKY MAX SOLAR Management System</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial;background:#f2f5f9;color:#243447}
-header{background:#123451;color:white;padding:17px;display:flex;justify-content:space-between;align-items:center}
-header h2{margin:0;font-size:20px}
-button{border:0;padding:11px 15px;border-radius:6px;background:#1769aa;color:white;cursor:pointer}
-button:hover{opacity:.85}
-input,select,textarea{width:100%;padding:11px;border:1px solid #ccd5df;border-radius:6px;margin:6px 0 13px}
-label{font-size:13px;font-weight:bold}
-#login{max-width:400px;margin:70px auto;background:white;padding:25px;border-radius:12px;box-shadow:0 3px 15px #ccc}
-#app{display:none}
-nav{background:#173e5b;padding:10px;display:flex;gap:6px;flex-wrap:wrap}
-nav button{background:#285675}
-nav button.active{background:#e5a900;color:#142b3d}
-main{padding:18px;max-width:1200px;margin:auto}
-.page{display:none}
-.page.active{display:block}
-.card{background:white;padding:18px;margin:12px 0;border-radius:10px;box-shadow:0 2px 8px #0000000c}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.stat{background:white;padding:18px;border-radius:9px}
-.stat b{display:block;font-size:23px;color:#1769aa;margin-top:8px}
-table{width:100%;border-collapse:collapse;min-width:650px}
-th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left;font-size:13px}
-th{background:#eaf0f5}
-.tablewrap{overflow:auto}
-.msg{padding:10px;margin:10px 0;border-radius:6px;background:#e8f6ed;color:#176b37}
-.error{background:#fdebea;color:#a21d18}
-.small{font-size:12px;padding:6px 9px}
-.red{background:#b83232}
-.muted{color:#667788;font-size:13px}
-@media(max-width:700px){
- .grid,.stats{grid-template-columns:1fr 1fr}
- main{padding:10px}
- header h2{font-size:16px}
- nav{overflow-x:auto;flex-wrap:nowrap}
- nav button{white-space:nowrap}
-}
-@media(max-width:420px){.grid,.stats{grid-template-columns:1fr}}
-</style>
-</head>
-<body>
-
-<div id="login">
-<h2 style="text-align:center;color:#123451">SKY MAX SOLAR</h2>
-<p style="text-align:center">Company Management System</p>
-<label>Email</label>
-<input id="email" type="email" placeholder="Email">
-<label>Password</label>
-<input id="password" type="password" placeholder="Password">
-<button style="width:100%" onclick="login()">Login</button>
-<div id="loginMsg"></div>
-</div>
-
-<div id="app">
-<header>
-<h2>SKY MAX SOLAR</h2>
-<div>
-<span id="userName"></span>
-<button onclick="logout()">Logout</button>
-</div>
-</header>
-
-<nav>
-<button class="active" onclick="page('dashboard',this)">Dashboard</button>
-<button onclick="page('customers',this)">Customers</button>
-<button onclick="page('loans',this)">Loans</button>
-<button onclick="page('guarantors',this)">Guarantors</button>
-<button onclick="page('payments',this)">Payments</button>
-<button onclick="page('documents',this)">Documents</button>
-<button onclick="page('reports',this)">Reports</button>
-<button onclick="page('staff',this)">Staff</button>
-<button onclick="page('settings',this)">Settings</button>
-</nav>
-
-<main>
-
-<section id="dashboard" class="page active">
-<h2>Dashboard</h2>
-<div class="stats">
-<div class="stat">Customers<b id="totalCustomers">0</b></div>
-<div class="stat">Loans<b id="totalLoans">0</b></div>
-<div class="stat">Loan Value<b id="loanValue">0</b></div>
-<div class="stat">Payments<b id="paymentValue">0</b></div>
-</div>
-<div class="card">
-<h3>Welcome to SKY MAX SOLAR</h3>
-<p>Company and Loan Management Dashboard</p>
-</div>
-</section>
-
-<section id="customers" class="page">
-<h2>Customer Management</h2>
-<div class="card">
-<h3>Add Customer</h3>
-<input id="c_id" type="hidden">
-<div class="grid">
-<div><label>Customer Code *</label><input id="c_code" placeholder="CUS-001"></div>
-<div><label>Full Name *</label><input id="c_name"></div>
-<div><label>NIC Number</label><input id="c_nic"></div>
-<div><label>Phone *</label><input id="c_phone"></div>
-<div><label>Email</label><input id="c_email"></div>
-<div><label>Photo URL</label><input id="c_photo"></div>
-</div>
-<label>Address</label>
-<textarea id="c_address"></textarea>
-<button onclick="saveCustomer()">Save Customer</button>
-<button onclick="clearCustomer()">Clear</button>
-<div id="customerMsg"></div>
-</div>
-<div class="card">
-<h3>Customer List</h3>
-<input id="customerSearch" placeholder="Search customer..." oninput="renderCustomers()">
-<div class="tablewrap">
-<table>
-<thead><tr><th>Code</th><th>Name</th><th>NIC</th><th>Phone</th><th>Address</th><th>Action</th></tr></thead>
-<tbody id="customerRows"></tbody>
-</table>
-</div>
-</div>
-</section>
-
-<section id="loans" class="page">
-<h2>Loan Management</h2>
-<div class="card">
-<h3>Add New Loan</h3>
-<input id="l_id" type="hidden">
-<label>Customer *</label><select id="l_customer"></select>
-<div class="grid">
-<div><label>Loan Amount (LKR) *</label><input id="l_amount" type="number" min="0"></div>
-<div><label>Interest Rate (%) *</label><input id="l_rate" type="number" min="0" step="0.01"></div>
-<div><label>Issue Date</label><input id="l_issue" type="date"></div>
-<div><label>Due Date</label><input id="l_due" type="date"></div>
-<div><label>Approval</label>
-<select id="l_approval">
-<option value="pending">Pending</option>
-<option value="approved">Approved</option>
-<option value="rejected">Rejected</option>
-</select></div>
-<div><label>Status</label>
-<select id="l_status">
-<option value="active">Active</option>
-<option value="closed">Closed</option>
-<option value="late">Late</option>
-</select></div>
-</div>
-<button onclick="saveLoan()">Save Loan</button>
-<button onclick="clearLoan()">Clear</button>
-<div id="loanMsg"></div>
-</div>
-<div class="card">
-<h3>Loan List</h3>
-<div class="tablewrap">
-<table>
-<thead><tr><th>Customer</th><th>Amount</th><th>Interest</th><th>Issue</th><th>Due</th><th>Paid</th><th>Balance</th><th>Approval</th><th>Action</th></tr></thead>
-<tbody id="loanRows"></tbody>
-</table>
-</div>
-<p class="muted">Balance is principal less payments. Interest is recorded separately and is not calculated in this balance.</p>
-</div>
-</section>
-
-<section id="guarantors" class="page">
-<h2>Guarantor Management</h2>
-<div class="card">
-<label>Loan *</label><select id="g_loan"></select>
-<label>Full Name *</label><input id="g_name">
-<div class="grid">
-<div><label>NIC Number</label><input id="g_nic"></div>
-<div><label>Phone</label><input id="g_phone"></div>
-<div><label>Relationship</label><input id="g_relation"></div>
-<div><label>NIC Front URL</label><input id="g_front"></div>
-<div><label>NIC Back URL</label><input id="g_back"></div>
-</div>
-<label>Address</label><textarea id="g_address"></textarea>
-<button onclick="saveGuarantor()">Save Guarantor</button>
-<div id="guarantorMsg"></div>
-<p class="muted">Add two guarantors separately for each loan.</p>
-</div>
-<div class="card"><div class="tablewrap">
-<table><thead><tr><th>Loan</th><th>Name</th><th>NIC</th><th>Phone</th><th>Relationship</th><th>Action</th></tr></thead><tbody id="guarantorRows"></tbody></table>
-</div></div>
-</section>
-
-<section id="payments" class="page">
-<h2>Payment Management</h2>
-<div class="card">
-<label>Loan *</label><select id="p_loan"></select>
-<div class="grid">
-<div><label>Payment Amount *</label><input id="p_amount" type="number" min="0"></div>
-<div><label>Payment Date</label><input id="p_date" type="date"></div>
-<div><label>Payment Status</label><select id="p_status"><option value="paid">Paid</option><option value="late">Late</option></select></div>
-<div><label>Note</label><input id="p_note"></div>
-</div>
-<button onclick="savePayment()">Save Payment</button>
-<div id="paymentMsg"></div>
-</div>
-<div class="card"><div class="tablewrap">
-<table><thead><tr><th>Date</th><th>Customer</th><th>Amount</th><th>Status</th><th>Note</th></tr></thead><tbody id="paymentRows"></tbody></table>
-</div></div>
-</section>
-
-<section id="documents" class="page">
-<h2>Loan Documents</h2>
-<div class="card">
-<p class="muted">Document records can be added here. Secure private file upload must be configured before storing real NIC copies and agreements.</p>
-<label>Loan *</label><select id="d_loan"></select>
-<label>Document Type</label>
-<select id="d_type">
-<option>Customer NIC Copy</option>
-<option>Customer Photo</option>
-<option>Guarantor 1 NIC</option>
-<option>Guarantor 2 NIC</option>
-<option>Customer Signature</option>
-<option>Loan Agreement</option>
-<option>Other</option>
-</select>
-<label>Document URL *</label><input id="d_url">
-<button onclick="saveDocument()">Save Document</button>
-<div id="documentMsg"></div>
-</div>
-<div class="card"><div class="tablewrap">
-<table><thead><tr><th>Customer</th><th>Document</th><th>Link</th><th>Date</th></tr></thead><tbody id="documentRows"></tbody></table>
-</div></div>
-</section>
-
-<section id="reports" class="page">
-<h2>Reports</h2>
-<div class="stats">
-<div class="stat">Customers<b id="rCustomers">0</b></div>
-<div class="stat">Loans<b id="rLoans">0</b></div>
-<div class="stat">Loan Amount<b id="rAmount">0</b></div>
-<div class="stat">Payments<b id="rPaid">0</b></div>
-</div>
-<div class="card">
-<h3>Loan Report</h3>
-<div class="tablewrap"><table>
-<thead><tr><th>Customer</th><th>Amount</th><th>Paid</th><th>Balance</th><th>Due Date</th><th>Status</th></tr></thead>
-<tbody id="reportRows"></tbody>
-</table></div>
-<button onclick="exportReport()">Export CSV</button>
-</div>
-</section>
-
-<section id="staff" class="page">
-<h2>Staff Management</h2>
-<div class="card">
-<p>Registered user profiles</p>
-<p class="muted">Create new staff login accounts through Supabase Authentication. Never place a Supabase Secret or service_role key in this website.</p>
-<div class="tablewrap"><table>
-<thead><tr><th>Name</th><th>User ID</th><th>Role</th></tr></thead>
-<tbody id="staffRows"></tbody>
-</table></div>
-</div>
-</section>
-
-<section id="settings" class="page">
-<h2>Settings</h2>
-<div class="card">
-<h3>Company Details</h3>
-<p><b>SKY MAX SOLAR</b></p>
-<p>Loan repayment period: 6 months from issue date.</p>
-<p>Late payments are recorded without a penalty fee.</p>
-<p>Interest rates can vary for each customer loan.</p>
-</div>
-<div class="card">
-<h3>Account Details</h3>
-<p id="accountEmail"></p>
-<p id="accountRole"></p>
-<button onclick="logout()">Logout</button>
-</div>
-</section>
-
-</main>
-</div>
-
-<script>
-const SUPABASE_URL="https://hihphmwemwaawvieelfq.supabase.co";
-
-/* Replace this line with your existing sb_publishable_ key.
-   Never use a Supabase Secret or service_role key here. */
-const SUPABASE_KEY="sb_publishable_LFnQFBnv_nHsfXE6zT2QPw_uhrj-V1P";
-
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let user=null,role=null,customers=[],loans=[],payments=[],guarantors=[],documents=[];
-
-function el(id){return document.getElementById(id)}
-function val(id){return el(id).value.trim()}
-function set(id,x){el(id).value=x??""}
-function safe(x){return String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function money(x){return Number(x||0).toLocaleString("en-LK",{minimumFractionDigits:2,maximumFractionDigits:2})}
-function message(id,text,error=false){el(id).innerHTML=text?`<div class="msg ${error?"error":""}">${safe(text)}</div>`:""}
-function today(){return new Date().toISOString().slice(0,10)}
-function sixMonths(date){let d=new Date(date+"T12:00:00");d.setMonth(d.getMonth()+6);return d.toISOString().slice(0,10)}
-
-async function login(){
- message("loginMsg","");
- const email=val("email"),password=el("password").value;
- if(!email||!password){message("loginMsg","Enter email and password.",true);return}
- const {error}=await db.auth.signInWithPassword({email,password});
- if(error){message("loginMsg",error.message,true);return}
- await checkSession();
-}
-async function logout(){
- await db.auth.signOut();
- user=null;role=null;
- el("app").style.display="none";el("login").style.display="block";
-}
-async function checkSession(){
- const {data:{session}}=await db.auth.getSession();
- if(!session)return;
- user=session.user;
- const {data:p,error}=await db.from("profiles").select("full_name,role").eq("id",user.id).maybeSingle();
- if(error){alert("Profile error: "+error.message);return}
- if(!p){alert("User role not found. Ask admin to add this user to profiles.");return}
- role=p.role;
- el("userName").textContent=p.full_name||user.email;
- el("accountEmail").textContent="Email: "+user.email;
- el("accountRole").textContent="Role: "+role;
- el("login").style.display="none";el("app").style.display="block";
- await loadAll();
-}
-function page(id,button){
- document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
- el(id).classList.add("active");
- document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
- button.classList.add("active");
- if(id==="staff")loadStaff();
-}
-async function rows(table,select="*",order="created_at"){
- const {data,error}=await db.from(table).select(select).order(order,{ascending:false});
- if(error)throw error;
- return data||[];
-}
-async function loadAll(){
- try{
- customers=await rows("customers");
- loans=await rows("loans","*,customers(full_name,customer_code)");
- payments=await rows("loan_payments","*,loans(customer_id,customers(full_name,customer_code))","payment_date");
- guarantors=await rows("guarantors","*,loans(customer_id,customers(full_name,customer_code))");
- documents=await rows("loan_documents","*,loans(customer_id,customers(full_name,customer_code))");
- refresh();
- }catch(e){alert("Database error: "+e.message)}
-}
-function refresh(){
- el("totalCustomers").textContent=customers.length;
- el("totalLoans").textContent=loans.length;
- el("loanValue").textContent=money(loans.reduce((a,b)=>a+Number(b.loan_amount||0),0));
- el("paymentValue").textContent=money(payments.reduce((a,b)=>a+Number(b.payment_amount||0),0));
- renderCustomers();renderLoans();renderPayments();renderGuarantors();renderDocuments();renderReports();fillLoans();
-}
-function fillLoans(){
- const c='<option value="">Select customer</option>'+customers.map(x=>`<option value="${x.id}">${safe(x.customer_code)} - ${safe(x.full_name)}</option>`).join("");
- el("l_customer").innerHTML=c;
- const l='<option value="">Select loan</option>'+loans.map(x=>`<option value="${x.id}">${safe(x.customers?.customer_code)} - ${safe(x.customers?.full_name)} / ${money(x.loan_amount)}</option>`).join("");
- ["g_loan","p_loan","d_loan"].forEach(id=>el(id).innerHTML=l);
-}
-
-/* CUSTOMERS */
-function clearCustomer(){["c_id","c_code","c_name","c_nic","c_phone","c_email","c_photo","c_address"].forEach(x=>set(x,""))}
-async function saveCustomer(){
- const id=val("c_id");
- const data={customer_code:val("c_code"),full_name:val("c_name"),nic_number:val("c_nic")||null,phone:val("c_phone"),email:val("c_email")||null,photo_url:val("c_photo")||null,address:val("c_address")||null};
- if(!data.customer_code||!data.full_name||!data.phone){message("customerMsg","Customer Code, Full Name and Phone are required.",true);return}
- const q=id?db.from("customers").update(data).eq("id",id):db.from("customers").insert(data);
- const {error}=await q;
- if(error){message("customerMsg",error.message,true);return}
- message("customerMsg","Customer saved successfully.");clearCustomer();await loadAll();
-}
-function renderCustomers(){
- const q=(el("customerSearch").value||"").toLowerCase();
- const list=customers.filter(x=>[x.customer_code,x.full_name,x.nic_number,x.phone].some(v=>String(v||"").toLowerCase().includes(q)));
- el("customerRows").innerHTML=list.map(x=>`<tr><td>${safe(x.customer_code)}</td><td>${safe(x.full_name)}</td><td>${safe(x.nic_number)}</td><td>${safe(x.phone)}</td><td>${safe(x.address)}</td><td><button class="small" onclick="editCustomer('${x.id}')">Edit</button> <button class="small red" onclick="deleteRow('customers','${x.id}')">Delete</button></td></tr>`).join("")||'<tr><td colspan="6">No customers.</td></tr>';
-}
-function editCustomer(id){
- const x=customers.find(c=>c.id===id);if(!x)return;
- set("c_id",x.id);set("c_code",x.customer_code);set("c_name",x.full_name);set("c_nic",x.nic_number);set("c_phone",x.phone);set("c_email",x.email);set("c_photo",x.photo_url);set("c_address",x.address);
- page("customers",document.querySelectorAll("nav button")[1]);
-}
-
-/* LOANS */
-function clearLoan(){
- ["l_id","l_amount","l_rate"].forEach(x=>set(x,""));
- set("l_customer","");set("l_issue",today());set("l_due",sixMonths(today()));set("l_approval","pending");set("l_status","active");
-}
-async function saveLoan(){
- const id=val("l_id"),issue=val("l_issue")||today();
- const data={customer_id:val("l_customer"),loan_amount:Number(val("l_amount")),interest_rate:Number(val("l_rate")||0),issue_date:issue,due_date:val("l_due")||sixMonths(issue),approval_status:val("l_approval"),status:val("l_status")};
- if(!data.customer_id||data.loan_amount<=0){message("loanMsg","Select customer and enter loan amount.",true);return}
- if(data.approval_status==="approved"){data.approved_by=user.id;data.approved_at=new Date().toISOString()}
- const q=id?db.from("loans").update(data).eq("id",id):db.from("loans").insert(data);
- const {error}=await q;if(error){message("loanMsg",error.message,true);return}
- message("loanMsg","Loan saved successfully.");clearLoan();await loadAll();
-}
-function renderLoans(){
- el("loanRows").innerHTML=loans.map(x=>{
- const paid=Number(x.paid_amount||0),balance=Math.max(0,Number(x.loan_amount)-paid);
- return `<tr><td>${safe(x.customers?.full_name)}</td><td>${money(x.loan_amount)}</td><td>${safe(x.interest_rate)}%</td><td>${safe(x.issue_date)}</td><td>${safe(x.due_date)}</td><td>${money(paid)}</td><td>${money(balance)}</td><td>${safe(x.approval_status)}</td><td><button class="small" onclick="editLoan('${x.id}')">Edit</button> <button class="small red" onclick="deleteRow('loans','${x.id}')">Delete</button></td></tr>`;
- }).join("")||'<tr><td colspan="9">No loans.</td></tr>';
-}
-function editLoan(id){
- const x=loans.find(a=>a.id===id);if(!x)return;
- set("l_id",x.id);set("l_customer",x.customer_id);set("l_amount",x.loan_amount);set("l_rate",x.interest_rate);set("l_issue",x.issue_date);set("l_due",x.due_date);set("l_approval",x.approval_status);set("l_status",x.status);
- page("loans",document.querySelectorAll("nav button")[2]);
-}
-
-/* GUARANTORS */
-async function saveGuarantor(){
- const data={loan_id:val("g_loan"),full_name:val("g_name"),nic_number:val("g_nic")||null,phone:val("g_phone")||null,relationship:val("g_relation")||null,address:val("g_address")||null,nic_front_url:val("g_front")||null,nic_back_url:val("g_back")||null};
- if(!data.loan_id||!data.full_name){message("guarantorMsg","Select a loan and enter name.",true);return}
- const {error}=await db.from("guarantors").insert(data);
- if(error){message("guarantorMsg",error.message,true);return}
- message("guarantorMsg","Guarantor saved.");["g_name","g_nic","g_phone","g_relation","g_address","g_front","g_back"].forEach(x=>set(x,""));await loadAll();
-}
-function renderGuarantors(){
- el("guarantorRows").innerHTML=guarantors.map(x=>`<tr><td>${safe(x.loans?.customers?.customer_code)}</td><td>${safe(x.full_name)}</td><td>${safe(x.nic_number)}</td><td>${safe(x.phone)}</td><td>${safe(x.relationship)}</td><td><button class="small red" onclick="deleteRow('guarantors','${x.id}')">Delete</button></td></tr>`).join("")||'<tr><td colspan="6">No guarantors.</td></tr>';
-}
-
-/* PAYMENTS */
-async function savePayment(){
- const loan=loans.find(x=>x.id===val("p_loan")),amount=Number(val("p_amount"));
- if(!loan||amount<=0){message("paymentMsg","Select loan and enter valid amount.",true);return}
- const data={loan_id:loan.id,payment_amount:amount,payment_date:val("p_date")||today(),payment_status:val("p_status"),notes:val("p_note")||null};
- const {error}=await db.from("loan_payments").insert(data);
- if(error){message("paymentMsg",error.message,true);return}
- const paid=Number(loan.paid_amount||0)+amount;
- const {error:updateError}=await db.from("loans").update({paid_amount:paid,status:paid>=Number(loan.loan_amount)?"closed":loan.status}).eq("id",loan.id);
- if(updateError){message("paymentMsg","Payment saved but loan balance update failed: "+updateError.message,true);return}
- message("paymentMsg","Payment saved.");set("p_amount","");set("p_note","");await loadAll();
-}
-function renderPayments(){
- el("paymentRows").innerHTML=payments.map(x=>`<tr><td>${safe(x.payment_date)}</td><td>${safe(x.loans?.customers?.full_name)}</td><td>${money(x.payment_amount)}</td><td>${safe(x.payment_status)}</td><td>${safe(x.notes)}</td></tr>`).join("")||'<tr><td colspan="5">No payments.</td></tr>';
-}
-
-/* DOCUMENT RECORDS */
-async function saveDocument(){
- const data={loan_id:val("d_loan"),document_type:val("d_type"),file_url:val("d_url")};
- if(!data.loan_id||!data.file_url){message("documentMsg","Select loan and enter document URL.",true);return}
- const {error}=await db.from("loan_documents").insert(data);
- if(error){message("documentMsg",error.message,true);return}
- message("documentMsg","Document record saved.");set("d_url","");await loadAll();
-}
-function renderDocuments(){
- el("documentRows").innerHTML=documents.map(x=>`<tr><td>${safe(x.loans?.customers?.full_name)}</td><td>${safe(x.document_type)}</td><td><a href="${safe(x.file_url)}" target="_blank" rel="noopener">Open</a></td><td>${safe(x.uploaded_at)}</td></tr>`).join("")||'<tr><td colspan="4">No documents.</td></tr>';
-}
-
-/* REPORTS */
-function renderReports(){
- el("rCustomers").textContent=customers.length;
- el("rLoans").textContent=loans.length;
- el("rAmount").textContent=money(loans.reduce((a,b)=>a+Number(b.loan_amount||0),0));
- el("rPaid").textContent=money(payments.reduce((a,b)=>a+Number(b.payment_amount||0),0));
- el("reportRows").innerHTML=loans.map(x=>`<tr><td>${safe(x.customers?.full_name)}</td><td>${money(x.loan_amount)}</td><td>${money(x.paid_amount)}</td><td>${money(Math.max(0,Number(x.loan_amount)-Number(x.paid_amount||0)))}</td><td>${safe(x.due_date)}</td><td>${safe(x.status)}</td></tr>`).join("")||'<tr><td colspan="6">No loans.</td></tr>';
-}
-function exportReport(){
- const data=[["Customer","Loan Amount","Paid","Principal Balance","Due Date","Status"],...loans.map(x=>[x.customers?.full_name,x.loan_amount,x.paid_amount,Math.max(0,Number(x.loan_amount)-Number(x.paid_amount||0)),x.due_date,x.status])];
- const csv=data.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");
- const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="sky-max-solar-report.csv";a.click();URL.revokeObjectURL(a.href);
-}
-
-/* STAFF */
-async function loadStaff(){
- const {data,error}=await db.from("profiles").select("id,full_name,role");
- if(error){el("staffRows").innerHTML=`<tr><td colspan="3">${safe(error.message)}</td></tr>`;return}
- el("staffRows").innerHTML=(data||[]).map(x=>`<tr><td>${safe(x.full_name)}</td><td>${safe(x.id)}</td><td>${safe(x.role)}</td></tr>`).join("")||'<tr><td colspan="3">No profiles.</td></tr>';
-}
-async function deleteRow(table,id){
- if(!confirm("Are you sure you want to delete this record?"))return;
- const {error}=await db.from(table).delete().eq("id",id);
- if(error){alert(error.message);return}
- await loadAll();
-}
-el("l_issue").value=today();el("l_due").value=sixMonths(today());el("p_date").value=today();
-db.auth.onAuthStateChange((event,session)=>{
- if(session&&!user)setTimeout(checkSession,0);
- if(!session&&user){user=null;el("app").style.display="none";el("login").style.display="block"}
-});
-checkSession();
-</script>
- <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -529,7 +42,7 @@ footer{text-align:center;color:#788596;padding:20px;font-size:12px}
 <div class="stat"><span>Total Loans</span><strong id="sLoans">0</strong></div>
 <div class="stat"><span>Total Loan Amount</span><strong id="sTotal">Rs. 0</strong></div>
 <div class="stat"><span>Outstanding Balance</span><strong id="sBalance">Rs. 0</strong></div>
-<div class="stat"><span>Due Soon (next 14 days)</span><strong id="sDue">0</strong></div>
+<div class="stat"><span>Installments Due Within 1 Month</span><strong id="sDue">0</strong></div>
 <div class="stat"><span>Overdue Loans</span><strong id="sOverdue">0</strong></div>
 </div>
 <div class="panel"><h2>Loan Alerts</h2><div id="alerts" class="muted">No alerts.</div></div>
@@ -551,9 +64,11 @@ footer{text-align:center;color:#788596;padding:20px;font-size:12px}
 <div><label>NIC Number</label><input id="customerNic"></div>
 <div><label>Email</label><input id="customerEmail" type="email"></div>
 <div><label>Address</label><input id="customerAddress"></div>
+<div><label>Site Installation Date</label><input id="siteInstallDate" type="date"></div>
 </div><button type="submit">Save Customer</button> <button type="button" class="secondary" onclick="resetCustomer()">Clear</button><p id="customerMsg" class="muted"></p>
 </form></div>
 <div class="panel"><h2>Customer List</h2><input id="customerSearch" placeholder="Search name, code, phone or NIC" oninput="renderCustomers()"><div class="tablewrap"><table><thead><tr><th>Code</th><th>Name</th><th>Phone</th><th>NIC</th><th>Actions</th></tr></thead><tbody id="customerRows"></tbody></table></div></div>
+<div class="panel hidden" id="customerProfile"><div class="actions" style="justify-content:space-between"><h2>Customer Profile</h2><button class="secondary" onclick="$('customerProfile').classList.add('hidden')">Close</button></div><div id="customerProfileBody"></div></div>
 </section>
 <section id="tab-loans" class="tab hidden">
 <div class="panel"><h2 id="loanFormTitle">Add Loan</h2><form id="loanForm" onsubmit="saveLoan(event)">
@@ -561,12 +76,12 @@ footer{text-align:center;color:#788596;padding:20px;font-size:12px}
 <div class="grid">
 <div><label>Customer *</label><select id="loanCustomer" required></select></div>
 <div><label>Loan Amount (Rs.) *</label><input id="loanAmount" type="number" min="1" step="0.01" required></div>
-<div><label>Loan Issue Date *</label><input id="loanDate" type="date" required></div>
+<div><label>Cheque Received Date by Company *</label><input id="loanDate" type="date" required></div>
 <div><label>Due Date (6 months later)</label><input id="loanDue" type="date" required></div>
-</div><p class="muted">Due date is automatically set to six months after the issue date. You can adjust it if needed. No interest or late penalty is calculated.</p>
+</div><p class="muted">Installment due date is automatically calculated as six months after the cheque is received by the company. No interest or late penalty is calculated.</p>
 <button type="submit">Save Loan</button> <button type="button" class="secondary" onclick="resetLoan()">Clear</button><p id="loanMsg" class="muted"></p>
 </form></div>
-<div class="panel"><h2>Loan List</h2><input id="loanSearch" placeholder="Search customer or loan status" oninput="renderLoans()"><div class="tablewrap"><table><thead><tr><th>Customer</th><th>Loan Amount</th><th>Paid</th><th>Balance</th><th>Issue Date</th><th>Due Date</th><th>Status</th><th>Actions</th></tr></thead><tbody id="loanRows"></tbody></table></div></div>
+<div class="panel"><h2>Loan List</h2><input id="loanSearch" placeholder="Search customer or loan status" oninput="renderLoans()"><div class="tablewrap"><table><thead><tr><th>Customer</th><th>Loan Amount</th><th>Paid</th><th>Balance</th><th>Cheque Received</th><th>Installment Due</th><th>Status</th><th>Actions</th></tr></thead><tbody id="loanRows"></tbody></table></div></div>
 </section>
 <section id="tab-payments" class="tab hidden">
 <div class="panel"><h2>Record Payment</h2><form id="paymentForm" onsubmit="savePayment(event)">
@@ -586,7 +101,9 @@ const $=id=>document.getElementById(id);
 const today=()=>new Date().toISOString().slice(0,10);
 const money=n=>"Rs. "+Number(n||0).toLocaleString("en-LK",{minimumFractionDigits:2,maximumFractionDigits:2});
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function addSixMonths(date){let d=new Date(date+"T12:00:00");let day=d.getDate();d.setMonth(d.getMonth()+6);if(d.getDate()<day)d.setDate(0);return d.toISOString().slice(0,10)}
+function addMonths(date,months){if(!date)return "";let d=new Date(date+"T12:00:00");let day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+months);let last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return d.toISOString().slice(0,10)}
+function addSixMonths(date){return addMonths(date,6)}
+function addOneMonth(date){return addMonths(date,1)}
 function say(id,msg){$(id).textContent=msg}
 async function login(){say("loginMsg","Signing in...");const {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error){say("loginMsg",error.message);return}currentUser=data.user;await startApp()}
 async function logout(){await db.auth.signOut();currentUser=null;$("appView").classList.add("hidden");$("loginView").classList.remove("hidden");$("logoutBtn").classList.add("hidden")}
@@ -607,23 +124,25 @@ function loanStatus(loan){if(balanceFor(loan)<=0)return "Paid";if(loan.due_date<
 function renderAll(){renderStats();renderAlerts();renderCustomers();renderLoans();renderPayments();fillSelects();renderReports()}
 function renderStats(){
 let total=loans.reduce((s,l)=>s+Number(l.loan_amount||0),0),bal=loans.reduce((s,l)=>s+balanceFor(l),0);
-let due=loans.filter(l=>balanceFor(l)>0&&l.due_date>=today()&&l.due_date<=new Date(Date.now()+14*86400000).toISOString().slice(0,10)).length;
+let due=loans.filter(l=>balanceFor(l)>0&&l.due_date>=today()&&l.due_date<=addOneMonth(today())).length;
 let over=loans.filter(l=>balanceFor(l)>0&&l.due_date<today()).length;
 $("sCustomers").textContent=customers.length;$("sLoans").textContent=loans.length;$("sTotal").textContent=money(total);$("sBalance").textContent=money(bal);$("sDue").textContent=due;$("sOverdue").textContent=over
 }
 function renderAlerts(){
 let active=loans.filter(l=>balanceFor(l)>0).sort((a,b)=>a.due_date.localeCompare(b.due_date));
-let html=active.map(l=>{let name=l.customers?.full_name||customers.find(c=>c.id===l.customer_id)?.full_name||"Customer";let diff=Math.ceil((new Date(l.due_date+"T00:00:00")-new Date(today()+"T00:00:00"))/86400000);if(diff<0)return `<div class="alert overdue"><b>OVERDUE:</b> ${esc(name)} — Balance ${money(balanceFor(l))} — Due ${esc(l.due_date)} (${Math.abs(diff)} days late)</div>`;if(diff<=14)return `<div class="alert"><b>DUE SOON:</b> ${esc(name)} — Balance ${money(balanceFor(l))} — Due ${esc(l.due_date)} (${diff===0?"Due today":diff+" days left"})</div>`;return ""}).filter(Boolean).join("");
-$("alerts").innerHTML=html||"No loans due within 14 days or overdue."
+let html=active.map(l=>{let name=l.customers?.full_name||customers.find(c=>c.id===l.customer_id)?.full_name||"Customer";let diff=Math.ceil((new Date(l.due_date+"T00:00:00")-new Date(today()+"T00:00:00"))/86400000);if(diff<0)return `<div class="alert overdue"><b>OVERDUE:</b> ${esc(name)} — Balance ${money(balanceFor(l))} — Due ${esc(l.due_date)} (${Math.abs(diff)} days late)</div>`;if(diff<=31)return `<div class="alert"><b>INSTALLMENT ALERT:</b> ${esc(name)} — Balance ${money(balanceFor(l))} — Due ${esc(l.due_date)} (${diff===0?"Due today":diff+" days left"})</div>`;return ""}).filter(Boolean).join("");
+$("alerts").innerHTML=html||"No installments due within one month or overdue."
 }
-function renderCustomers(){let q=($("customerSearch")?.value||"").toLowerCase();$("customerRows").innerHTML=customers.filter(c=>[c.customer_code,c.full_name,c.phone,c.nic_number].join(" ").toLowerCase().includes(q)).map(c=>`<tr><td>${esc(c.customer_code)}</td><td>${esc(c.full_name)}</td><td>${esc(c.phone)}</td><td>${esc(c.nic_number||"")}</td><td><div class="actions"><button class="secondary" onclick="editCustomer('${c.id}')">Edit</button><button class="danger" onclick="deleteCustomer('${c.id}')">Delete</button></div></td></tr>`).join("")}
+function renderCustomers(){let q=($("customerSearch")?.value||"").toLowerCase();$("customerRows").innerHTML=customers.filter(c=>[c.customer_code,c.full_name,c.phone,c.nic_number].join(" ").toLowerCase().includes(q)).map(c=>`<tr><td>${esc(c.customer_code)}</td><td>${esc(c.full_name)}</td><td>${esc(c.phone)}</td><td>${esc(c.nic_number||"")}</td><td><div class="actions"><button onclick="viewCustomer('${c.id}')">Profile</button><button class="secondary" onclick="editCustomer('${c.id}')">Edit</button><button class="danger" onclick="deleteCustomer('${c.id}')">Delete</button></div></td></tr>`).join("")}
+
+function viewCustomer(id){let c=customers.find(x=>x.id===id);if(!c)return;let related=loans.filter(l=>l.customer_id===id);let loanHtml=related.map(l=>`<div class="panel"><h3>Bank Loan</h3><div class="grid"><div><span class="muted">Loan Amount</span><h3>${money(l.loan_amount)}</h3></div><div><span class="muted">Cheque Received Date</span><h3>${esc(l.cheque_received_date||l.issue_date||"")}</h3></div><div><span class="muted">Installment Due Date</span><h3>${esc(l.due_date)}</h3></div><div><span class="muted">Outstanding Balance</span><h3>${money(balanceFor(l))}</h3></div></div><p><span class="badge ${loanStatus(l)==="Overdue"?"over":loanStatus(l)==="Paid"?"ok":"due"}">${loanStatus(l)}</span></p></div>`).join("")||'<p class="muted">No loan records for this customer.</p>';$("customerProfileBody").innerHTML=`<div class="grid"><div><span class="muted">Customer Code</span><h3>${esc(c.customer_code)}</h3></div><div><span class="muted">Full Name</span><h3>${esc(c.full_name)}</h3></div><div><span class="muted">Phone</span><h3>${esc(c.phone)}</h3></div><div><span class="muted">NIC</span><h3>${esc(c.nic_number||"—")}</h3></div><div><span class="muted">Address</span><h3>${esc(c.address||"—")}</h3></div><div><span class="muted">Site Installation Date</span><h3>${esc(c.site_installation_date||"Not entered")}</h3></div></div>${loanHtml}`;$("customerProfile").classList.remove("hidden");$("customerProfile").scrollIntoView({behavior:"smooth",block:"start"})}
 function resetCustomer(){$("customerForm").reset();$("customerId").value="";$("customerFormTitle").textContent="Add Customer";say("customerMsg","")}
-async function saveCustomer(e){e.preventDefault();let id=$("customerId").value;let row={customer_code:$("customerCode").value.trim(),full_name:$("customerName").value.trim(),phone:$("customerPhone").value.trim(),nic_number:$("customerNic").value.trim()||null,email:$("customerEmail").value.trim()||null,address:$("customerAddress").value.trim()||null};let q=id?db.from("customers").update(row).eq("id",id):db.from("customers").insert(row);let {error}=await q;if(error){say("customerMsg",error.message);return}say("customerMsg","Customer saved.");resetCustomer();await loadAll()}
-function editCustomer(id){let c=customers.find(x=>x.id===id);if(!c)return;$("customerId").value=c.id;$("customerCode").value=c.customer_code;$("customerName").value=c.full_name;$("customerPhone").value=c.phone;$("customerNic").value=c.nic_number||"";$("customerEmail").value=c.email||"";$("customerAddress").value=c.address||"";$("customerFormTitle").textContent="Edit Customer";showTab("customers",document.querySelector('[data-tab="customers"]'))}
+async function saveCustomer(e){e.preventDefault();let id=$("customerId").value;let row={customer_code:$("customerCode").value.trim(),full_name:$("customerName").value.trim(),phone:$("customerPhone").value.trim(),nic_number:$("customerNic").value.trim()||null,email:$("customerEmail").value.trim()||null,address:$("customerAddress").value.trim()||null,site_installation_date:$("siteInstallDate").value||null};let q=id?db.from("customers").update(row).eq("id",id):db.from("customers").insert(row);let {error}=await q;if(error){say("customerMsg",error.message);return}say("customerMsg","Customer saved.");resetCustomer();await loadAll()}
+function editCustomer(id){let c=customers.find(x=>x.id===id);if(!c)return;$("customerId").value=c.id;$("customerCode").value=c.customer_code;$("customerName").value=c.full_name;$("customerPhone").value=c.phone;$("customerNic").value=c.nic_number||"";$("customerEmail").value=c.email||"";$("customerAddress").value=c.address||"";$("siteInstallDate").value=c.site_installation_date||"";$("customerFormTitle").textContent="Edit Customer";showTab("customers",document.querySelector('[data-tab="customers"]'))}
 async function deleteCustomer(id){if(loans.some(l=>l.customer_id===id)){alert("This customer has loans. Delete or settle related loans first.");return}if(!confirm("Delete this customer?"))return;let {error}=await db.from("customers").delete().eq("id",id);if(error)alert(error.message);else await loadAll()}
-function renderLoans(){let q=($("loanSearch")?.value||"").toLowerCase();$("loanRows").innerHTML=loans.filter(l=>{let n=l.customers?.full_name||customers.find(c=>c.id===l.customer_id)?.full_name||"";return (n+" "+loanStatus(l)).toLowerCase().includes(q)}).map(l=>{let st=loanStatus(l),name=l.customers?.full_name||customers.find(c=>c.id===l.customer_id)?.full_name||"Unknown";return `<tr><td>${esc(name)}</td><td>${money(l.loan_amount)}</td><td>${money(paidFor(l))}</td><td>${money(balanceFor(l))}</td><td>${esc(l.issue_date)}</td><td>${esc(l.due_date)} ${st==="Overdue"?' <span class="badge over">Overdue</span>':st==="Paid"?' <span class="badge ok">Paid</span>':` <span class="badge due">Pending</span>`}</td><td>${st}</td><td><div class="actions"><button class="secondary" onclick="editLoan('${l.id}')">Edit</button><button class="danger" onclick="deleteLoan('${l.id}')">Delete</button></div></td></tr>`}).join("")}
+function renderLoans(){let q=($("loanSearch")?.value||"").toLowerCase();$("loanRows").innerHTML=loans.filter(l=>{let n=l.customers?.full_name||customers.find(c=>c.id===l.customer_id)?.full_name||"";return (n+" "+loanStatus(l)).toLowerCase().includes(q)}).map(l=>{let st=loanStatus(l),name=l.customers?.full_name||customers.find(c=>c.id===l.customer_id)?.full_name||"Unknown";return `<tr><td>${esc(name)}</td><td>${money(l.loan_amount)}</td><td>${money(paidFor(l))}</td><td>${money(balanceFor(l))}</td><td>${esc(l.cheque_received_date||l.issue_date)}</td><td>${esc(l.due_date)} ${st==="Overdue"?' <span class="badge over">Overdue</span>':st==="Paid"?' <span class="badge ok">Paid</span>':` <span class="badge due">Pending</span>`}</td><td>${st}</td><td><div class="actions"><button class="secondary" onclick="editLoan('${l.id}')">Edit</button><button class="danger" onclick="deleteLoan('${l.id}')">Delete</button></div></td></tr>`}).join("")}
 function resetLoan(){$("loanForm").reset();$("loanId").value="";$("loanDate").value=today();$("loanDue").value=addSixMonths(today());$("loanFormTitle").textContent="Add Loan";say("loanMsg","")}
-async function saveLoan(e){e.preventDefault();let id=$("loanId").value,issue=$("loanDate").value;let row={customer_id:$("loanCustomer").value,loan_amount:Number($("loanAmount").value),interest_rate:0,issue_date:issue,due_date:$("loanDue").value,approval_status:"approved",approved_by:currentUser?.id||null,approved_at:new Date().toISOString(),status:"active"};let q=id?db.from("loans").update(row).eq("id",id):db.from("loans").insert({...row,paid_amount:0});let {error}=await q;if(error){say("loanMsg",error.message);return}say("loanMsg","Loan saved.");resetLoan();await loadAll()}
+async function saveLoan(e){e.preventDefault();let id=$("loanId").value,issue=$("loanDate").value;let row={customer_id:$("loanCustomer").value,loan_amount:Number($("loanAmount").value),interest_rate:0,issue_date:issue,cheque_received_date:issue,due_date:addSixMonths(issue),approval_status:"approved",approved_by:currentUser?.id||null,approved_at:new Date().toISOString(),status:"active"};let q=id?db.from("loans").update(row).eq("id",id):db.from("loans").insert({...row,paid_amount:0});let {error}=await q;if(error){say("loanMsg",error.message);return}say("loanMsg","Loan saved.");resetLoan();await loadAll()}
 function editLoan(id){let l=loans.find(x=>x.id===id);if(!l)return;$("loanId").value=l.id;$("loanCustomer").value=l.customer_id;$("loanAmount").value=l.loan_amount;$("loanDate").value=l.issue_date;$("loanDue").value=l.due_date;$("loanFormTitle").textContent="Edit Loan";showTab("loans",document.querySelector('[data-tab="loans"]'))}
 async function deleteLoan(id){if(payments.some(p=>p.loan_id===id)){alert("This loan has payments. Delete its payments first.");return}if(!confirm("Delete this loan?"))return;let {error}=await db.from("loans").delete().eq("id",id);if(error)alert(error.message);else await loadAll()}
 function fillSelects(){let opts=customers.map(c=>`<option value="${c.id}">${esc(c.full_name)} (${esc(c.customer_code)})</option>`).join("");$("loanCustomer").innerHTML=opts||'<option value="">Add a customer first</option>';let active=loans.filter(l=>balanceFor(l)>0);$("paymentLoan").innerHTML=active.map(l=>`<option value="${l.id}">${esc(l.customers?.full_name||customers.find(c=>c.id===l.customer_id)?.full_name||"Customer")} — Balance ${money(balanceFor(l))}</option>`).join("")||'<option value="">No outstanding loans</option>';if(!$("loanDate").value)resetLoan();if(!$("paymentDate").value)$("paymentDate").value=today()}
@@ -637,7 +156,5 @@ $("loanDate").addEventListener("change",()=>{$("loanDue").value=addSixMonths($("
 db.auth.onAuthStateChange((_event,session)=>{if(session&&!currentUser){currentUser=session.user;startApp()}else if(!session&&currentUser){currentUser=null;$("appView").classList.add("hidden");$("loginView").classList.remove("hidden");$("logoutBtn").classList.add("hidden")}});
 checkSession();
 </script>
-</body>
-</html>
 </body>
 </html>
